@@ -4,10 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/food_result.dart';
+import '../models/meal_record.dart';
 import '../services/calorie_service.dart';
+import '../services/meal_storage.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  /// 기록을 저장했을 때 부모(메인 화면)에 알리는 콜백.
+  final VoidCallback? onMealSaved;
+
+  const HomeScreen({super.key, this.onMealSaved});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -16,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final ImagePicker _picker = ImagePicker();
   final CalorieService _service = CalorieService();
+  final MealStorage _storage = MealStorage();
 
   Uint8List? _imageBytes;
   FoodResult? _result;
@@ -55,6 +61,21 @@ class _HomeScreenState extends State<HomeScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _saveResult(FoodResult result) async {
+    final record = MealRecord(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      time: DateTime.now(),
+      totalCalories: result.totalCalories,
+      foodNames: result.foods.map((f) => f.name).toList(),
+    );
+    await _storage.add(record);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('오늘 식단에 저장했어요')),
+    );
+    widget.onMealSaved?.call();
   }
 
   @override
@@ -198,6 +219,13 @@ class _HomeScreenState extends State<HomeScreen> {
               'ⓘ ${result.note}',
               style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
             ),
+          ),
+        const SizedBox(height: 12),
+        if (result.foods.isNotEmpty)
+          FilledButton.tonalIcon(
+            onPressed: () => _saveResult(result),
+            icon: const Icon(Icons.bookmark_add_outlined),
+            label: const Text('오늘 식단에 기록 저장'),
           ),
       ],
     );

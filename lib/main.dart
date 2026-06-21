@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/main_scaffold.dart';
 
 void main() {
   runApp(const CalorieSnapApp());
@@ -18,7 +18,7 @@ class CalorieSnapApp extends StatelessWidget {
         colorSchemeSeed: Colors.green,
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: const MainScaffold(),
     );
   }
 }
