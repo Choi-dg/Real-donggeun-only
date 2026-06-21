@@ -5,8 +5,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/food_result.dart';
 import '../models/meal_record.dart';
+import '../services/api_key_store.dart';
 import '../services/calorie_service.dart';
 import '../services/meal_storage.dart';
+import 'api_key_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   /// 기록을 저장했을 때 부모(메인 화면)에 알리는 콜백.
@@ -22,12 +24,34 @@ class _HomeScreenState extends State<HomeScreen> {
   final ImagePicker _picker = ImagePicker();
   final CalorieService _service = CalorieService();
   final MealStorage _storage = MealStorage();
+  final ApiKeyStore _apiKeyStore = ApiKeyStore();
 
   Uint8List? _imageBytes;
   FoodResult? _result;
   bool _loading = false;
   String? _error;
+  bool _hasKey = true;
   MealType _selectedMeal = MealType.guessFromTime(DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshKeyStatus();
+  }
+
+  Future<void> _refreshKeyStatus() async {
+    final hasKey = await _apiKeyStore.hasKey();
+    if (!mounted) return;
+    setState(() => _hasKey = hasKey);
+  }
+
+  Future<void> _openApiKeyScreen() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ApiKeyScreen()),
+    );
+    await _refreshKeyStatus();
+  }
 
   Future<void> _pick(ImageSource source) async {
     try {
@@ -90,12 +114,20 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('🍱 칼로리 스냅'),
         centerTitle: true,
+        actions: [
+          IconButton(
+            onPressed: _openApiKeyScreen,
+            icon: const Icon(Icons.settings),
+            tooltip: 'API 키 설정',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!_hasKey) _buildKeyPrompt(),
             _buildImagePreview(),
             const SizedBox(height: 16),
             Row(
@@ -123,6 +155,20 @@ class _HomeScreenState extends State<HomeScreen> {
             if (_result != null) _buildResult(_result!),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildKeyPrompt() {
+    return Card(
+      color: Colors.amber.shade50,
+      margin: const EdgeInsets.only(bottom: 16),
+      child: ListTile(
+        leading: const Icon(Icons.key, color: Colors.amber),
+        title: const Text('API 키를 먼저 설정해 주세요'),
+        subtitle: const Text('분석 기능을 쓰려면 키 입력이 필요해요'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _openApiKeyScreen,
       ),
     );
   }

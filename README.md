@@ -19,73 +19,68 @@
 | 앱 | Flutter (iOS / Android) |
 | AI | Anthropic Claude Vision API (`claude-haiku-4-5`) |
 
-## 시작하기
-
-### 1. Flutter 설치
-[Flutter 공식 설치 가이드](https://docs.flutter.dev/get-started/install)를 따라 Flutter SDK 를 설치하세요.
-설치 확인:
-```bash
-flutter doctor
-```
-
-### 2. API 키 발급
+## API 키 발급 (먼저 준비)
 1. https://console.anthropic.com 에서 회원가입
 2. **API Keys** 메뉴에서 키 발급 (`sk-ant-...` 형태)
 3. 신규 계정은 보통 무료 체험 크레딧($5)이 있어, 사진 약 1,000장 분석 가능
 
+> 💡 키는 **앱 실행 후 화면 안에서 직접 입력**합니다 (우측 상단 ⚙️ 설정).
+> 소스코드에 키를 넣지 않으므로 안전하고, 자동 빌드(APK)도 가능합니다.
+>
 > 💡 **비용 안내**: 사진 1장 분석은 약 5원 수준입니다. Claude 구독(Pro/Max)과 API 요금은
 > 별개이므로, API 사용량은 Console 계정 기준으로 별도 과금됩니다.
 
-### 3. API 키 설정
-`lib/secrets.example.dart` 를 복사해 `lib/secrets.dart` 를 만들고 키를 넣으세요:
-```dart
-const String anthropicApiKey = 'sk-ant-여기에-본인-키-입력';
-```
-> `lib/secrets.dart` 는 `.gitignore` 에 등록되어 깃허브에 올라가지 않습니다.
+## 앱 테스트하는 방법 (택1)
 
-### 4. 플랫폼 폴더 생성
-이 저장소에는 `lib/` 코드만 들어있습니다. 안드로이드/iOS 실행에 필요한 폴더를
-아래 명령으로 한 번 생성하세요 (기존 `lib/`, `pubspec.yaml` 은 덮어쓰지 않습니다):
+### 방법 A — 안드로이드폰 (Flutter 설치 불필요, 가장 쉬움)
+1. 깃허브 저장소 → **Actions** 탭 → **Build Android APK** → **Run workflow** 실행
+   (이 브랜치에 푸시될 때도 자동으로 빌드됩니다)
+2. 빌드가 끝나면 실행 결과 하단 **Artifacts** 에서 `calorie-snap-apk` 다운로드
+3. 압축을 풀어 나온 `app-debug.apk` 를 안드로이드폰으로 옮겨 설치
+   (설정에서 "출처를 알 수 없는 앱 설치" 허용 필요)
+4. 앱 실행 → 우측 상단 ⚙️ → API 키 입력 → 사진 분석 시작
+
+### 방법 B — 내 컴퓨터에서 직접 실행 (코드 수정하며 개발)
 ```bash
-flutter create .
-```
+# 1. Flutter 설치: https://docs.flutter.dev/get-started/install
+flutter doctor
 
-### 5. 카메라 권한 설정
-**iOS** — `ios/Runner/Info.plist` 에 추가:
-```xml
-<key>NSCameraUsageDescription</key>
-<string>음식 사진을 찍어 칼로리를 분석합니다.</string>
-<key>NSPhotoLibraryUsageDescription</key>
-<string>갤러리에서 음식 사진을 선택해 칼로리를 분석합니다.</string>
-```
-**Android** — 최소 SDK 21 이상이면 별도 설정 없이 동작합니다. (필요 시 `android/app/build.gradle` 의 `minSdkVersion` 확인)
-
-### 6. 의존성 설치 & 실행
-```bash
+# 2. 저장소 클론 후 폴더 안에서
+flutter create .     # android/ios 폴더 생성 (lib/pubspec 는 유지됨)
 flutter pub get
-flutter run
+flutter run          # 에뮬레이터 또는 USB 연결한 실기기에서 실행
 ```
-(실기기 또는 에뮬레이터를 연결한 상태에서 실행하세요. 카메라 기능은 실기기에서 동작합니다.)
+실행 후 앱 안에서 ⚙️ 로 API 키를 입력하면 됩니다. (카메라는 실기기에서 동작)
+
+> **iOS 로 빌드할 때만** `ios/Runner/Info.plist` 에 카메라 권한 문구 추가:
+> ```xml
+> <key>NSCameraUsageDescription</key>
+> <string>음식 사진을 찍어 칼로리를 분석합니다.</string>
+> <key>NSPhotoLibraryUsageDescription</key>
+> <string>갤러리에서 음식 사진을 선택해 칼로리를 분석합니다.</string>
+> ```
 
 ## 프로젝트 구조
 
 ```
 lib/
 ├── main.dart                    # 앱 진입점
-├── secrets.dart                 # API 키 (gitignore 됨)
-├── secrets.example.dart         # API 키 설정 예시
 ├── models/
 │   ├── food_result.dart         # AI 분석 결과 모델
 │   └── meal_record.dart         # 식단 기록 + 끼니 구분 모델
 ├── services/
+│   ├── api_key_store.dart       # API 키 저장 (앱 내 입력)
 │   ├── calorie_service.dart     # Claude Vision API 호출
 │   └── meal_storage.dart        # 기록·목표 저장 (shared_preferences)
 └── screens/
     ├── main_scaffold.dart       # 하단 탭 (촬영 / 기록 / 통계)
     ├── home_screen.dart         # 촬영 + 분석 + 끼니 선택 + 저장
+    ├── api_key_screen.dart      # API 키 입력 화면
     ├── history_screen.dart      # 식단 기록 + 목표 진행률
     └── stats_screen.dart        # 최근 7일 칼로리 그래프
 ```
+
+CI: `.github/workflows/build-apk.yml` — 안드로이드 APK 자동 빌드
 
 ## 다음 단계 아이디어
 - 월간 통계 / 칼로리 추세 분석

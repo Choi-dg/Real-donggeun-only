@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../models/food_result.dart';
-import '../secrets.dart';
+import 'api_key_store.dart';
 
 /// Claude Vision API 를 호출해서 음식 사진 → 칼로리 분석 결과로 바꿔주는 서비스.
 class CalorieService {
@@ -12,14 +12,16 @@ class CalorieService {
   static const String _model = 'claude-haiku-4-5';
   static const String _endpoint = 'https://api.anthropic.com/v1/messages';
 
+  final ApiKeyStore _apiKeyStore = ApiKeyStore();
+
   /// 음식 사진(바이트)을 받아 칼로리를 추정해 [FoodResult] 로 돌려줍니다.
   ///
   /// [imageBytes] 사진 데이터, [mediaType] 은 'image/jpeg' 또는 'image/png'.
   Future<FoodResult> analyze(Uint8List imageBytes, String mediaType) async {
-    if (anthropicApiKey.isEmpty ||
-        anthropicApiKey.startsWith('sk-ant-여기에')) {
+    final apiKey = await _apiKeyStore.load();
+    if (apiKey == null || apiKey.trim().isEmpty) {
       throw Exception(
-        'API 키가 설정되지 않았습니다. lib/secrets.dart 에 본인의 키를 넣어주세요.',
+        'API 키가 설정되지 않았습니다. 오른쪽 위 설정(⚙️)에서 키를 입력해 주세요.',
       );
     }
 
@@ -59,7 +61,7 @@ class CalorieService {
     final response = await http.post(
       Uri.parse(_endpoint),
       headers: {
-        'x-api-key': anthropicApiKey,
+        'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
         'content-type': 'application/json',
       },
