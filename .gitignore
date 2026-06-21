@@ -12,3 +12,4 @@ pubspec.lock
 # 빌드 산출물
 *.apk
 *.ipa
+chat-answers/
