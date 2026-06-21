@@ -94,10 +94,11 @@ class CalorieService {
   }
 
   static const String _prompt = '''
-이 사진에 있는 음식을 분석해 주세요. 각 음식의 이름, 1인분 기준 추정량, 추정 칼로리(kcal)를 알려주고
-전체 합계 칼로리도 계산해 주세요. 모든 텍스트는 한국어로 작성하세요.
+이 사진에 있는 음식을 분석해 주세요. 각 음식의 이름, 1인분 기준 추정량,
+추정 칼로리(kcal), 그리고 탄수화물·단백질·지방(각 g)을 알려주고
+전체 합계(칼로리 및 영양소)도 계산해 주세요. 모든 텍스트는 한국어로 작성하세요.
 사진에 음식이 없으면 foods 는 빈 배열로 두고 note 에 그 이유를 적어주세요.
-칼로리는 정확한 값이 아니라 합리적인 추정치임을 note 에 한 줄로 안내해 주세요.
+수치는 정확한 값이 아니라 합리적인 추정치임을 note 에 한 줄로 안내해 주세요.
 ''';
 
   static const Map<String, dynamic> _responseSchema = {
@@ -111,15 +112,35 @@ class CalorieService {
             'name': {'type': 'string'},
             'quantity': {'type': 'string'},
             'calories': {'type': 'integer'},
+            'carbs': {'type': 'integer'},
+            'protein': {'type': 'integer'},
+            'fat': {'type': 'integer'},
           },
-          'required': ['name', 'quantity', 'calories'],
+          'required': [
+            'name',
+            'quantity',
+            'calories',
+            'carbs',
+            'protein',
+            'fat',
+          ],
           'additionalProperties': false,
         },
       },
       'total_calories': {'type': 'integer'},
+      'total_carbs': {'type': 'integer'},
+      'total_protein': {'type': 'integer'},
+      'total_fat': {'type': 'integer'},
       'note': {'type': 'string'},
     },
-    'required': ['foods', 'total_calories', 'note'],
+    'required': [
+      'foods',
+      'total_calories',
+      'total_carbs',
+      'total_protein',
+      'total_fat',
+      'note',
+    ],
     'additionalProperties': false,
   };
 }

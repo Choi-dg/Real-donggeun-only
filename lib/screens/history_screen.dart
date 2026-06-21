@@ -184,6 +184,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
+  bool _hasMacros(MealRecord record) =>
+      record.carbs > 0 || record.protein > 0 || record.fat > 0;
+
   Widget _buildRecordTile(MealRecord record) {
     final timeLabel = DateFormat('M월 d일  HH:mm').format(record.time);
     return Dismissible(
@@ -198,12 +201,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onDismissed: (_) => _delete(record),
       child: Card(
         child: ListTile(
+          isThreeLine: _hasMacros(record),
           leading: Text(
             record.mealType.emoji,
             style: const TextStyle(fontSize: 24),
           ),
           title: Text(record.summary),
-          subtitle: Text('${record.mealType.label} · $timeLabel'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${record.mealType.label} · $timeLabel'),
+              if (_hasMacros(record))
+                Text(
+                  '탄 ${record.carbs}g · 단 ${record.protein}g · 지 ${record.fat}g',
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+            ],
+          ),
           trailing: Text(
             '${record.totalCalories} kcal',
             style: const TextStyle(fontWeight: FontWeight.bold),

@@ -70,6 +70,9 @@ class _HomeScreenState extends State<HomeScreen> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       time: DateTime.now(),
       totalCalories: result.totalCalories,
+      carbs: result.totalCarbs,
+      protein: result.totalProtein,
+      fat: result.totalFat,
       foodNames: result.foods.map((f) => f.name).toList(),
       mealType: _selectedMeal,
     );
@@ -179,6 +182,28 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _macroPill(String label, int grams, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(label, style: TextStyle(fontSize: 12, color: color)),
+            const SizedBox(height: 2),
+            Text(
+              '${grams}g',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildResult(FoodResult result) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,12 +227,24 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 8),
+        Row(
+          children: [
+            _macroPill('탄수화물', result.totalCarbs, Colors.amber),
+            const SizedBox(width: 8),
+            _macroPill('단백질', result.totalProtein, Colors.redAccent),
+            const SizedBox(width: 8),
+            _macroPill('지방', result.totalFat, Colors.lightBlue),
+          ],
+        ),
+        const SizedBox(height: 8),
         ...result.foods.map(
           (f) => Card(
             child: ListTile(
               leading: const Icon(Icons.lunch_dining),
               title: Text(f.name),
-              subtitle: Text(f.quantity),
+              subtitle: Text(
+                '${f.quantity}  ·  탄 ${f.carbs}g · 단 ${f.protein}g · 지 ${f.fat}g',
+              ),
               trailing: Text(
                 '${f.calories} kcal',
                 style: const TextStyle(fontWeight: FontWeight.bold),

@@ -26,11 +26,19 @@ enum MealType {
   }
 }
 
+int _asInt(dynamic v) {
+  if (v is num) return v.round();
+  return int.tryParse('$v') ?? 0;
+}
+
 /// 저장된 식단 기록 한 건 (한 번의 사진 분석 결과를 보관).
 class MealRecord {
   final String id;
   final DateTime time;
   final int totalCalories;
+  final int carbs; // 탄수화물(g)
+  final int protein; // 단백질(g)
+  final int fat; // 지방(g)
   final List<String> foodNames;
   final MealType mealType;
 
@@ -38,6 +46,9 @@ class MealRecord {
     required this.id,
     required this.time,
     required this.totalCalories,
+    required this.carbs,
+    required this.protein,
+    required this.fat,
     required this.foodNames,
     required this.mealType,
   });
@@ -49,6 +60,9 @@ class MealRecord {
         'id': id,
         'time': time.toIso8601String(),
         'totalCalories': totalCalories,
+        'carbs': carbs,
+        'protein': protein,
+        'fat': fat,
         'foodNames': foodNames,
         'mealType': mealType.name,
       };
@@ -58,9 +72,11 @@ class MealRecord {
     return MealRecord(
       id: json['id'].toString(),
       time: time,
-      totalCalories: (json['totalCalories'] is num)
-          ? (json['totalCalories'] as num).round()
-          : int.tryParse('${json['totalCalories']}') ?? 0,
+      totalCalories: _asInt(json['totalCalories']),
+      // 예전 기록에는 영양소가 없을 수 있음 → 0 으로 보정.
+      carbs: _asInt(json['carbs']),
+      protein: _asInt(json['protein']),
+      fat: _asInt(json['fat']),
       foodNames: ((json['foodNames'] as List?) ?? const [])
           .map((e) => e.toString())
           .toList(),
