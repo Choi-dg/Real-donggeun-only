@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'history_screen.dart';
 import 'home_screen.dart';
+import 'stats_screen.dart';
 
 /// 하단 탭(촬영 / 기록)을 묶는 메인 화면.
 class MainScaffold extends StatefulWidget {
@@ -36,6 +37,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         children: [
           HomeScreen(onMealSaved: _onMealSaved),
           HistoryScreen(refresh: _refresh),
+          StatsScreen(refresh: _refresh),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -48,9 +50,14 @@ class _MainScaffoldState extends State<MainScaffold> {
             label: '촬영',
           ),
           NavigationDestination(
+            icon: Icon(Icons.list_alt_outlined),
+            selectedIcon: Icon(Icons.list_alt),
+            label: '기록',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
-            label: '기록',
+            label: '통계',
           ),
         ],
       ),

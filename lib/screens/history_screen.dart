@@ -198,9 +198,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onDismissed: (_) => _delete(record),
       child: Card(
         child: ListTile(
-          leading: const Icon(Icons.restaurant_menu),
+          leading: Text(
+            record.mealType.emoji,
+            style: const TextStyle(fontSize: 24),
+          ),
           title: Text(record.summary),
-          subtitle: Text(timeLabel),
+          subtitle: Text('${record.mealType.label} · $timeLabel'),
           trailing: Text(
             '${record.totalCalories} kcal',
             style: const TextStyle(fontWeight: FontWeight.bold),

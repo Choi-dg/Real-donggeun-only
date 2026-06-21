@@ -27,6 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
   FoodResult? _result;
   bool _loading = false;
   String? _error;
+  MealType _selectedMeal = MealType.guessFromTime(DateTime.now());
 
   Future<void> _pick(ImageSource source) async {
     try {
@@ -52,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _result = result;
+        _selectedMeal = MealType.guessFromTime(DateTime.now());
         _loading = false;
       });
     } catch (e) {
@@ -69,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
       time: DateTime.now(),
       totalCalories: result.totalCalories,
       foodNames: result.foods.map((f) => f.name).toList(),
+      mealType: _selectedMeal,
     );
     await _storage.add(record);
     if (!mounted) return;
@@ -220,13 +223,31 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
             ),
           ),
-        const SizedBox(height: 12),
-        if (result.foods.isNotEmpty)
+        const SizedBox(height: 16),
+        if (result.foods.isNotEmpty) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('끼니 선택',
+                style: Theme.of(context).textTheme.labelLarge),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: MealType.values.map((meal) {
+              return ChoiceChip(
+                label: Text('${meal.emoji} ${meal.label}'),
+                selected: _selectedMeal == meal,
+                onSelected: (_) => setState(() => _selectedMeal = meal),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
           FilledButton.tonalIcon(
             onPressed: () => _saveResult(result),
             icon: const Icon(Icons.bookmark_add_outlined),
             label: const Text('오늘 식단에 기록 저장'),
           ),
+        ],
       ],
     );
   }

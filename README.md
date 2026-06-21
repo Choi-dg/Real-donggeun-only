@@ -8,7 +8,9 @@
 - 🤖 Claude Vision AI 가 음식 종류·양·칼로리를 추정
 - 🔢 음식별 칼로리 + 전체 합계 표시
 - 📒 분석 결과를 오늘 식단으로 저장 (기기에 보관)
+- 🍽️ 끼니(아침/점심/저녁/간식) 구분 기록
 - 🎯 하루 목표 칼로리 설정 & 진행률 추적
+- 📊 최근 7일 칼로리 통계 그래프
 
 ## 기술 구성
 
@@ -74,19 +76,20 @@ lib/
 ├── secrets.example.dart         # API 키 설정 예시
 ├── models/
 │   ├── food_result.dart         # AI 분석 결과 모델
-│   └── meal_record.dart         # 저장된 식단 기록 모델
+│   └── meal_record.dart         # 식단 기록 + 끼니 구분 모델
 ├── services/
 │   ├── calorie_service.dart     # Claude Vision API 호출
 │   └── meal_storage.dart        # 기록·목표 저장 (shared_preferences)
 └── screens/
-    ├── main_scaffold.dart       # 하단 탭 (촬영 / 기록)
-    ├── home_screen.dart         # 촬영 + 분석 + 저장
-    └── history_screen.dart      # 식단 기록 + 목표 진행률
+    ├── main_scaffold.dart       # 하단 탭 (촬영 / 기록 / 통계)
+    ├── home_screen.dart         # 촬영 + 분석 + 끼니 선택 + 저장
+    ├── history_screen.dart      # 식단 기록 + 목표 진행률
+    └── stats_screen.dart        # 최근 7일 칼로리 그래프
 ```
 
 ## 다음 단계 아이디어
-- 주간/월간 칼로리 통계 그래프
-- 끼니(아침/점심/저녁) 구분 기록
+- 월간 통계 / 칼로리 추세 분석
+- 영양소(탄·단·지) 추정 추가
 - API 키 보호를 위한 백엔드 서버 추가 (앱 배포 시 권장)
 
 ---
