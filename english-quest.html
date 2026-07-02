@@ -290,8 +290,24 @@ const shuffle = arr => {
 };
 const sample = (arr, n) => shuffle(arr).slice(0, n);
 
+// 샌드박스 환경(미리보기 등)에서는 localStorage 접근이 차단될 수 있으므로
+// 실패 시 메모리 저장소로 대체해 게임이 계속 동작하게 한다.
+const storage = (() => {
+  try {
+    localStorage.setItem("__eq_test", "1");
+    localStorage.removeItem("__eq_test");
+    return localStorage;
+  } catch (e) {
+    const mem = {};
+    return {
+      getItem: k => (k in mem ? mem[k] : null),
+      setItem: (k, v) => { mem[k] = String(v); },
+    };
+  }
+})();
+
 function bestKey(mode) { return "englishQuestBest_" + mode; }
-function getBest(mode) { return Number(localStorage.getItem(bestKey(mode)) || 0); }
+function getBest(mode) { return Number(storage.getItem(bestKey(mode)) || 0); }
 
 // ────────────────────────── 게임 흐름 ──────────────────────────
 function startGame(mode) {
@@ -550,7 +566,7 @@ function endGame() {
 
   const best = getBest(state.mode);
   const isNew = state.score > best;
-  if (isNew) localStorage.setItem(bestKey(state.mode), state.score);
+  if (isNew) storage.setItem(bestKey(state.mode), state.score);
   $("newBest").classList.toggle("hidden", !isNew);
 }
 
