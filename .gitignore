@@ -1,0 +1,4 @@
+secrets.json
+stocks.db
+__pycache__/
+*.pyc
