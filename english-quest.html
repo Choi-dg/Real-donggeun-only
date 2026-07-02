@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Quest 🗡️ — 영어 학습 게임</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --card: #1a1f35;
+    --card2: #232a4a;
+    --accent: #7c6cff;
+    --accent2: #4ecdc4;
+    --gold: #ffd166;
+    --danger: #ff6b6b;
+    --text: #eef0ff;
+    --muted: #9aa3c7;
+    --radius: 18px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: radial-gradient(1200px 600px at 50% -100px, #232a4a 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .app { width: 100%; max-width: 560px; }
+
+  /* ── Header ── */
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 {
+    font-size: 30px; letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--gold), var(--accent2), var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { color: var(--muted); margin-top: 4px; font-size: 14px; }
+
+  /* ── HUD ── */
+  .hud {
+    display: none;
+    justify-content: space-between; align-items: center;
+    background: var(--card); border-radius: var(--radius);
+    padding: 12px 18px; margin-bottom: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.35);
+  }
+  .hud .stat { text-align: center; }
+  .hud .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .hud .stat .value { font-size: 20px; font-weight: 700; }
+  #hearts { letter-spacing: 2px; }
+  #combo.hot { color: var(--gold); text-shadow: 0 0 12px rgba(255,209,102,.6); }
+
+  .timerbar { display: none; height: 8px; background: var(--card); border-radius: 6px; overflow: hidden; margin-bottom: 18px; }
+  .timerbar .fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width .2s linear;
+  }
+  .timerbar .fill.low { background: var(--danger); }
+
+  /* ── Cards / Screens ── */
+  .screen {
+    background: var(--card); border-radius: var(--radius);
+    padding: 28px 24px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4);
+    animation: pop .35s ease;
+  }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .hidden { display: none !important; }
+
+  h2 { font-size: 20px; margin-bottom: 16px; text-align: center; }
+
+  /* ── Menu ── */
+  .mode-btn {
+    display: flex; align-items: center; gap: 14px;
+    width: 100%; text-align: left;
+    background: var(--card2); color: var(--text);
+    border: 2px solid transparent; border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 12px;
+    font-size: 16px; cursor: pointer;
+    transition: transform .15s, border-color .15s;
+  }
+  .mode-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .mode-btn .emoji { font-size: 28px; }
+  .mode-btn .desc { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .best { text-align: center; color: var(--gold); font-size: 14px; margin-top: 6px; }
+
+  /* ── Question ── */
+  .prompt-label { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .prompt {
+    text-align: center; font-size: 32px; font-weight: 800;
+    margin-bottom: 6px; letter-spacing: 1px; word-break: keep-all;
+  }
+  .prompt.spell { letter-spacing: 6px; font-family: 'Courier New', monospace; }
+  .hint { text-align: center; color: var(--accent2); font-size: 15px; margin-bottom: 20px; min-height: 22px; }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .choices.single { grid-template-columns: 1fr; }
+  .choice {
+    background: var(--card2); color: var(--text);
+    border: 2px solid transparent; border-radius: 12px;
+    padding: 16px 12px; font-size: 16px; cursor: pointer;
+    transition: transform .12s, border-color .12s, background .2s;
+  }
+  .choice:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); }
+  .choice:disabled { cursor: default; opacity: .85; }
+  .choice.correct { background: #1d4d3a; border-color: var(--accent2); }
+  .choice.wrong { background: #55283a; border-color: var(--danger); animation: shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  /* ── Sentence builder ── */
+  .built {
+    min-height: 56px; background: var(--bg);
+    border: 2px dashed #39406b; border-radius: 12px;
+    padding: 10px; margin-bottom: 14px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .word-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip {
+    background: var(--card2); color: var(--text);
+    border: 1.5px solid #39406b; border-radius: 999px;
+    padding: 8px 16px; font-size: 15px; cursor: pointer;
+    transition: transform .12s, border-color .12s;
+  }
+  .chip:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .chip.in-answer { background: var(--accent); border-color: var(--accent); }
+  .row-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+  /* ── Buttons ── */
+  .btn {
+    flex: 1; background: var(--accent); color: #fff;
+    border: none; border-radius: 12px;
+    padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer;
+    transition: filter .15s, transform .12s;
+  }
+  .btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .btn.ghost { background: var(--card2); color: var(--muted); }
+  .btn.gold { background: var(--gold); color: #3a2c00; }
+
+  /* ── Feedback / result ── */
+  .feedback { text-align: center; font-size: 17px; font-weight: 700; min-height: 26px; margin-top: 16px; }
+  .feedback.good { color: var(--accent2); }
+  .feedback.bad { color: var(--danger); }
+
+  .result-emoji { text-align: center; font-size: 64px; margin-bottom: 8px; }
+  .result-score { text-align: center; font-size: 44px; font-weight: 800; color: var(--gold); }
+  .result-detail { text-align: center; color: var(--muted); margin: 10px 0 22px; line-height: 1.7; }
+  .newbest {
+    text-align: center; color: var(--gold); font-weight: 700; margin-bottom: 14px;
+    animation: glow 1s infinite alternate;
+  }
+  @keyframes glow { from { text-shadow: 0 0 4px rgba(255,209,102,.4); } to { text-shadow: 0 0 16px rgba(255,209,102,.9); } }
+
+  /* floating score */
+  .float-score {
+    position: fixed; pointer-events: none; font-weight: 800; font-size: 22px;
+    color: var(--gold); animation: floatUp .9s ease-out forwards; z-index: 99;
+  }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-60px); } }
+
+  footer { text-align: center; color: #565e85; font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>⚔️ English Quest</h1>
+    <p>영어 단어를 정복하는 미니 게임</p>
+  </header>
+
+  <div class="hud" id="hud">
+    <div class="stat"><div class="label">Score</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">Combo</div><div class="value" id="combo">×0</div></div>
+    <div class="stat"><div class="label">문제</div><div class="value" id="progress">1/10</div></div>
+    <div class="stat"><div class="label">Life</div><div class="value" id="hearts">❤️❤️❤️</div></div>
+  </div>
+  <div class="timerbar" id="timerbar"><div class="fill" id="timerfill"></div></div>
+
+  <!-- 메뉴 -->
+  <div class="screen" id="menu">
+    <h2>모드를 선택하세요</h2>
+    <button class="mode-btn" data-mode="vocab">
+      <span class="emoji">📖</span>
+      <span>단어 뜻 맞추기<span class="desc">영어 단어를 보고 알맞은 한국어 뜻을 고르세요</span></span>
+    </button>
+    <button class="mode-btn" data-mode="reverse">
+      <span class="emoji">🔁</span>
+      <span>영어로 말하면?<span class="desc">한국어 뜻을 보고 알맞은 영어 단어를 고르세요</span></span>
+    </button>
+    <button class="mode-btn" data-mode="spell">
+      <span class="emoji">🔤</span>
+      <span>스펠링 마스터<span class="desc">빈칸에 들어갈 알파벳을 맞춰 단어를 완성하세요</span></span>
+    </button>
+    <button class="mode-btn" data-mode="sentence">
+      <span class="emoji">🧩</span>
+      <span>문장 조립<span class="desc">뒤섞인 단어들을 올바른 순서로 배열하세요</span></span>
+    </button>
+    <div class="best" id="bestline"></div>
+  </div>
+
+  <!-- 퀴즈 -->
+  <div class="screen hidden" id="quiz">
+    <div class="prompt-label" id="promptLabel"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="hint" id="hint"></div>
+    <div class="choices" id="choices"></div>
+    <div id="sentenceArea" class="hidden">
+      <div class="built" id="built"></div>
+      <div class="word-pool" id="pool"></div>
+      <div class="row-actions">
+        <button class="btn ghost" id="resetSentence">초기화</button>
+        <button class="btn" id="submitSentence">제출 ✓</button>
+      </div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <!-- 결과 -->
+  <div class="screen hidden" id="result">
+    <div class="result-emoji" id="resultEmoji">🏆</div>
+    <h2 id="resultTitle">게임 종료!</h2>
+    <div class="result-score" id="finalScore">0</div>
+    <div class="newbest hidden" id="newBest">🎉 신기록 달성! 🎉</div>
+    <div class="result-detail" id="resultDetail"></div>
+    <div class="row-actions">
+      <button class="btn ghost" id="toMenu">메뉴로</button>
+      <button class="btn gold" id="retry">한 번 더 🔥</button>
+    </div>
+  </div>
+
+  <footer>정답을 연속으로 맞추면 콤보 보너스! · 하트 3개가 모두 사라지면 게임 오버</footer>
+</div>
+
+<script>
+// ────────────────────────── 데이터 ──────────────────────────
+const WORDS = [
+  { en: "apple", ko: "사과" }, { en: "brave", ko: "용감한" },
+  { en: "journey", ko: "여행, 여정" }, { en: "kitchen", ko: "부엌" },
+  { en: "weather", ko: "날씨" }, { en: "library", ko: "도서관" },
+  { en: "happiness", ko: "행복" }, { en: "dangerous", ko: "위험한" },
+  { en: "vegetable", ko: "채소" }, { en: "mountain", ko: "산" },
+  { en: "science", ko: "과학" }, { en: "history", ko: "역사" },
+  { en: "beautiful", ko: "아름다운" }, { en: "important", ko: "중요한" },
+  { en: "question", ko: "질문" }, { en: "answer", ko: "대답" },
+  { en: "morning", ko: "아침" }, { en: "evening", ko: "저녁" },
+  { en: "friend", ko: "친구" }, { en: "family", ko: "가족" },
+  { en: "teacher", ko: "선생님" }, { en: "student", ko: "학생" },
+  { en: "hospital", ko: "병원" }, { en: "airport", ko: "공항" },
+  { en: "delicious", ko: "맛있는" }, { en: "expensive", ko: "비싼" },
+  { en: "borrow", ko: "빌리다" }, { en: "promise", ko: "약속하다" },
+  { en: "remember", ko: "기억하다" }, { en: "forget", ko: "잊다" },
+  { en: "arrive", ko: "도착하다" }, { en: "decide", ko: "결정하다" },
+  { en: "believe", ko: "믿다" }, { en: "exercise", ko: "운동" },
+  { en: "umbrella", ko: "우산" }, { en: "window", ko: "창문" },
+  { en: "bridge", ko: "다리(교량)" }, { en: "island", ko: "섬" },
+  { en: "future", ko: "미래" }, { en: "culture", ko: "문화" },
+];
+
+const SENTENCES = [
+  { en: "I like to play soccer", ko: "나는 축구하는 것을 좋아해" },
+  { en: "She is reading a book", ko: "그녀는 책을 읽고 있어" },
+  { en: "We went to the park yesterday", ko: "우리는 어제 공원에 갔어" },
+  { en: "He can speak English well", ko: "그는 영어를 잘 말할 수 있어" },
+  { en: "The weather is very nice today", ko: "오늘 날씨가 아주 좋아" },
+  { en: "My brother is taller than me", ko: "내 형은 나보다 키가 커" },
+  { en: "I want to be a scientist", ko: "나는 과학자가 되고 싶어" },
+  { en: "They are watching a movie now", ko: "그들은 지금 영화를 보고 있어" },
+  { en: "Please open the window for me", ko: "저를 위해 창문을 열어 주세요" },
+  { en: "We should protect our planet", ko: "우리는 지구를 보호해야 해" },
+  { en: "Did you finish your homework", ko: "숙제 다 했니" },
+  { en: "I will call you tomorrow morning", ko: "내일 아침에 전화할게" },
+];
+
+const QUESTIONS_PER_GAME = 10;
+const TIME_LIMIT = 15; // seconds per question
+
+// ────────────────────────── 상태 ──────────────────────────
+let state = null;
+const $ = id => document.getElementById(id);
+
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const sample = (arr, n) => shuffle(arr).slice(0, n);
+
+function bestKey(mode) { return "englishQuestBest_" + mode; }
+function getBest(mode) { return Number(localStorage.getItem(bestKey(mode)) || 0); }
+
+// ────────────────────────── 게임 흐름 ──────────────────────────
+function startGame(mode) {
+  const source = mode === "sentence" ? SENTENCES : WORDS;
+  state = {
+    mode,
+    questions: sample(source, QUESTIONS_PER_GAME),
+    idx: 0, score: 0, combo: 0, maxCombo: 0,
+    hearts: 3, correct: 0,
+    timer: null, timeLeft: TIME_LIMIT,
+    locked: false,
+    sentenceAnswer: [],
+  };
+  $("menu").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("quiz").classList.remove("hidden");
+  $("hud").style.display = "flex";
+  $("timerbar").style.display = "block";
+  renderQuestion();
+}
+
+function renderHUD() {
+  $("score").textContent = state.score;
+  const c = $("combo");
+  c.textContent = "×" + state.combo;
+  c.classList.toggle("hot", state.combo >= 3);
+  $("progress").textContent = (state.idx + 1) + "/" + state.questions.length;
+  $("hearts").textContent = "❤️".repeat(state.hearts) + "🖤".repeat(3 - state.hearts);
+}
+
+function startTimer() {
+  clearInterval(state.timer);
+  state.timeLeft = TIME_LIMIT;
+  updateTimerBar();
+  state.timer = setInterval(() => {
+    state.timeLeft -= 0.1;
+    updateTimerBar();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timer);
+      handleAnswer(false, "⏰ 시간 초과!");
+    }
+  }, 100);
+}
+
+function updateTimerBar() {
+  const fill = $("timerfill");
+  const pct = Math.max(0, state.timeLeft / TIME_LIMIT * 100);
+  fill.style.width = pct + "%";
+  fill.classList.toggle("low", pct < 30);
+}
+
+function renderQuestion() {
+  const q = state.questions[state.idx];
+  state.locked = false;
+  $("feedback").textContent = "";
+  $("feedback").className = "feedback";
+  $("choices").innerHTML = "";
+  $("hint").textContent = "";
+  $("sentenceArea").classList.add("hidden");
+  $("choices").classList.remove("hidden");
+  $("prompt").className = "prompt";
+  renderHUD();
+
+  if (state.mode === "vocab") {
+    $("promptLabel").textContent = "이 단어의 뜻은?";
+    $("prompt").textContent = q.en;
+    buildChoices(q.ko, sample(WORDS.filter(w => w !== q), 3).map(w => w.ko));
+  } else if (state.mode === "reverse") {
+    $("promptLabel").textContent = "영어로 하면?";
+    $("prompt").textContent = q.ko;
+    buildChoices(q.en, sample(WORDS.filter(w => w !== q), 3).map(w => w.en));
+  } else if (state.mode === "spell") {
+    renderSpell(q);
+  } else if (state.mode === "sentence") {
+    renderSentence(q);
+  }
+  startTimer();
+}
+
+function buildChoices(correct, wrongs, single) {
+  const box = $("choices");
+  box.classList.toggle("single", !!single);
+  shuffle([correct, ...wrongs]).forEach(text => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = text;
+    btn.onclick = e => {
+      if (state.locked) return;
+      const ok = text === correct;
+      btn.classList.add(ok ? "correct" : "wrong");
+      if (!ok) {
+        [...box.children].forEach(b => { if (b.textContent === correct) b.classList.add("correct"); });
+      }
+      [...box.children].forEach(b => b.disabled = true);
+      spawnFloat(e, ok);
+      handleAnswer(ok, ok ? null : "정답: " + correct);
+    };
+    box.appendChild(btn);
+  });
+}
+
+function renderSpell(q) {
+  // 단어 중간의 글자 1~2개를 가림
+  const word = q.en;
+  const hideCount = word.length >= 7 ? 2 : 1;
+  const indices = sample([...Array(word.length).keys()].filter(i => i > 0 && i < word.length - 1), hideCount);
+  const masked = [...word].map((ch, i) => indices.includes(i) ? "_" : ch).join("");
+  const answer = indices.sort((a, b) => a - b).map(i => word[i]).join("");
+
+  $("promptLabel").textContent = "빈칸의 알파벳은? (뜻: " + q.ko + ")";
+  $("prompt").textContent = masked;
+  $("prompt").classList.add("spell");
+
+  // 오답 보기: 정답과 같은 길이의 랜덤 알파벳 조합
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  const wrongSet = new Set();
+  while (wrongSet.size < 3) {
+    let w = "";
+    for (let i = 0; i < answer.length; i++) w += letters[Math.floor(Math.random() * 26)];
+    if (w !== answer) wrongSet.add(w);
+  }
+  buildChoices(answer, [...wrongSet]);
+}
+
+function renderSentence(q) {
+  $("promptLabel").textContent = "이 뜻이 되도록 단어를 배열하세요";
+  $("prompt").textContent = "🧩";
+  $("hint").textContent = "“" + q.ko + "”";
+  $("choices").classList.add("hidden");
+  $("sentenceArea").classList.remove("hidden");
+  state.sentenceAnswer = [];
+
+  const words = q.en.split(" ");
+  const pool = $("pool");
+  pool.innerHTML = "";
+  $("built").innerHTML = "";
+  shuffle(words.map((w, i) => ({ w, i }))).forEach(item => {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = item.w;
+    chip.onclick = () => {
+      if (state.locked) return;
+      if (chip.classList.contains("in-answer")) return;
+      chip.classList.add("in-answer");
+      chip.style.visibility = "hidden";
+      state.sentenceAnswer.push({ word: item.w, chip });
+      redrawBuilt();
+    };
+    pool.appendChild(chip);
+  });
+}
+
+function redrawBuilt() {
+  const built = $("built");
+  built.innerHTML = "";
+  state.sentenceAnswer.forEach((item, idx) => {
+    const chip = document.createElement("button");
+    chip.className = "chip in-answer";
+    chip.textContent = item.word;
+    chip.onclick = () => {
+      if (state.locked) return;
+      state.sentenceAnswer.splice(idx, 1);
+      item.chip.classList.remove("in-answer");
+      item.chip.style.visibility = "visible";
+      redrawBuilt();
+    };
+    built.appendChild(chip);
+  });
+}
+
+$("resetSentence").onclick = () => {
+  if (state.locked) return;
+  state.sentenceAnswer.forEach(item => {
+    item.chip.classList.remove("in-answer");
+    item.chip.style.visibility = "visible";
+  });
+  state.sentenceAnswer = [];
+  redrawBuilt();
+};
+
+$("submitSentence").onclick = e => {
+  if (state.locked) return;
+  const q = state.questions[state.idx];
+  const guess = state.sentenceAnswer.map(x => x.word).join(" ");
+  const ok = guess === q.en;
+  spawnFloat(e, ok);
+  handleAnswer(ok, ok ? null : "정답: " + q.en);
+};
+
+// ────────────────────────── 채점 ──────────────────────────
+function handleAnswer(ok, msg) {
+  if (state.locked) return;
+  state.locked = true;
+  clearInterval(state.timer);
+
+  const fb = $("feedback");
+  if (ok) {
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    state.correct++;
+    const timeBonus = Math.ceil(state.timeLeft);
+    const comboBonus = Math.min(state.combo, 5) * 10;
+    const gained = 100 + timeBonus + comboBonus;
+    state.score += gained;
+    const cheers = ["Nice! ✨", "Perfect! 🎯", "Great! 🔥", "Awesome! ⚡", "훌륭해요! 🌟"];
+    fb.textContent = cheers[Math.floor(Math.random() * cheers.length)] + " +" + gained;
+    fb.classList.add("good");
+  } else {
+    state.combo = 0;
+    state.hearts--;
+    fb.textContent = msg || "아쉬워요! 😢";
+    fb.classList.add("bad");
+  }
+  renderHUD();
+
+  setTimeout(() => {
+    if (state.hearts <= 0 || state.idx >= state.questions.length - 1) {
+      endGame();
+    } else {
+      state.idx++;
+      renderQuestion();
+    }
+  }, 1300);
+}
+
+function spawnFloat(e, ok) {
+  const el = document.createElement("div");
+  el.className = "float-score";
+  el.textContent = ok ? "+100" : "💔";
+  el.style.color = ok ? "var(--gold)" : "var(--danger)";
+  el.style.left = (e.clientX || innerWidth / 2) + "px";
+  el.style.top = (e.clientY || innerHeight / 2) + "px";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+// ────────────────────────── 결과 ──────────────────────────
+function endGame() {
+  clearInterval(state.timer);
+  $("quiz").classList.add("hidden");
+  $("hud").style.display = "none";
+  $("timerbar").style.display = "none";
+  $("result").classList.remove("hidden");
+
+  const total = state.questions.length;
+  const dead = state.hearts <= 0;
+  const rate = state.correct / total;
+  $("resultEmoji").textContent = dead ? "💀" : rate === 1 ? "🏆" : rate >= 0.7 ? "🎉" : rate >= 0.4 ? "💪" : "📚";
+  $("resultTitle").textContent = dead ? "게임 오버!" :
+    rate === 1 ? "완벽한 클리어!" : rate >= 0.7 ? "훌륭해요!" : "게임 종료!";
+  $("finalScore").textContent = state.score.toLocaleString() + "점";
+  $("resultDetail").innerHTML =
+    "정답 " + state.correct + " / " + total +
+    " · 최대 콤보 ×" + state.maxCombo +
+    (dead ? "<br>하트를 모두 잃었어요. 다시 도전!" : "");
+
+  const best = getBest(state.mode);
+  const isNew = state.score > best;
+  if (isNew) localStorage.setItem(bestKey(state.mode), state.score);
+  $("newBest").classList.toggle("hidden", !isNew);
+}
+
+// ────────────────────────── 이벤트 ──────────────────────────
+document.querySelectorAll(".mode-btn").forEach(btn => {
+  btn.onclick = () => startGame(btn.dataset.mode);
+});
+$("retry").onclick = () => startGame(state.mode);
+$("toMenu").onclick = () => {
+  $("result").classList.add("hidden");
+  $("menu").classList.remove("hidden");
+  showBest();
+};
+
+function showBest() {
+  const modes = { vocab: "📖", reverse: "🔁", spell: "🔤", sentence: "🧩" };
+  const parts = Object.entries(modes)
+    .map(([m, e]) => ({ e, s: getBest(m) }))
+    .filter(x => x.s > 0)
+    .map(x => x.e + " " + x.s.toLocaleString());
+  $("bestline").textContent = parts.length ? "🏅 최고 기록  " + parts.join("  ·  ") : "";
+}
+showBest();
+</script>
+</body>
+</html>
