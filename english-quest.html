@@ -161,6 +161,12 @@
   @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-60px); } }
 
   footer { text-align: center; color: #565e85; font-size: 12px; margin-top: 20px; }
+
+  #jsWarn {
+    background: #55283a; border: 1.5px solid var(--danger); color: #ffd7d7;
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    font-size: 14px; line-height: 1.6; text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -169,6 +175,12 @@
     <h1>⚔️ English Quest</h1>
     <p>영어 단어를 정복하는 미니 게임</p>
   </header>
+
+  <div id="jsWarn">
+    ⚠️ 스크립트가 실행되지 않아 게임을 시작할 수 없어요.<br>
+    이 화면이 계속 보인다면 미리보기가 스크립트를 차단하는 환경입니다.<br>
+    <b>파일을 다운로드한 뒤 브라우저(크롬 등)로 직접 열어주세요.</b>
+  </div>
 
   <div class="hud" id="hud">
     <div class="stat"><div class="label">Score</div><div class="value" id="score">0</div></div>
@@ -230,7 +242,7 @@
     </div>
   </div>
 
-  <footer>정답을 연속으로 맞추면 콤보 보너스! · 하트 3개가 모두 사라지면 게임 오버</footer>
+  <footer>정답을 연속으로 맞추면 콤보 보너스! · 하트 3개가 모두 사라지면 게임 오버 · v1.2</footer>
 </div>
 
 <script>
@@ -590,6 +602,15 @@ function showBest() {
   $("bestline").textContent = parts.length ? "🏅 최고 기록  " + parts.join("  ·  ") : "";
 }
 showBest();
+
+// 스크립트가 여기까지 정상 실행되면 경고 배너를 숨긴다.
+// 실행 도중 에러가 나면 배너에 에러 내용을 표시해 원인을 진단할 수 있게 한다.
+$("jsWarn").style.display = "none";
+window.addEventListener("error", e => {
+  const w = $("jsWarn");
+  w.style.display = "block";
+  w.innerHTML = "⚠️ 스크립트 오류가 발생했어요:<br><b>" + e.message + "</b>";
+});
 </script>
 </body>
 </html>
