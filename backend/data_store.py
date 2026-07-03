@@ -37,6 +37,11 @@ def init_db(db_path: str):
             fetched_at TEXT
         )
         """ )
+        c.execute("""        DELETE FROM news WHERE rowid NOT IN (
+            SELECT MIN(rowid) FROM news GROUP BY ticker, url
+        )
+        """ )
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_news_ticker_url ON news(ticker, url)")
         conn.commit()
 
 def upsert_quote(db_path: str, row: Dict[str, Any]):
@@ -47,12 +52,12 @@ def upsert_quote(db_path: str, row: Dict[str, Any]):
         """ , row)
         conn.commit()
 
-def insert_news_batch(db_path: str, rows: List[Dict,]):
+def insert_news_batch(db_path: str, rows: List[Dict]):
     if not rows:
         return
     with get_conn(db_path) as conn:
         c = conn.cursor()
-        c.executemany("""        INSERT INTO news (ticker, published, source, title, url, summary, fetched_at)
+        c.executemany("""        INSERT OR IGNORE INTO news (ticker, published, source, title, url, summary, fetched_at)
         VALUES (:ticker, :published, :source, :title, :url, :summary, :fetched_at)
         """ , rows)
         conn.commit()
